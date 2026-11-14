@@ -1,0 +1,142 @@
+# ==========================================
+# Python & FastAPI
+# ==========================================
+__pycache__/
+*.py[codz]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.Python
+
+# Packaging & distribution
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Testing, linting & type-checking caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# Local databases & logs (FastAPI / SQLite / Alembic)
+*.sqlite3
+*.db
+*.log
+logs/
+
+# ==========================================
+# AI / ML / LLM Practising & Artifacts
+# ==========================================
+# Model weights & checkpoints (PyTorch, Hugging Face, ONNX, GGUF)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.gguf
+*.ckpt
+*.h5
+models/
+checkpoints/
+weights/
+
+# Local Vector Databases & Embeddings
+chroma_db/
+.chroma/
+qdrant_storage/
+milvus_data/
+faiss_index/
+*.faiss
+*.pkl
+*.pickle
+*.npy
+*.npz
+
+# Datasets & Caches
+datasets/
+raw_data/
+processed_data/
+*.parquet
+*.feather
+*.arrow
+*.h5
+.huggingface/
+.cache/
+
+# Experiment Tracking & Jupyter
+.ipynb_checkpoints/
+mlruns/
+wandb/
+lightning_logs/
+runs/
+tensorboard/
+
+# ==========================================
+# TypeScript / Node.js (Future-proofing)
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# TypeScript & Frontend build outputs
+dist/
+build/
+out/
+.next/
+.nuxt/
+*.tsbuildinfo
+
+# ==========================================
+# Docker (Future-proofing)
+# ==========================================
+docker-compose.override.yml
+.docker/
+data/
+volumes/
+
+# ==========================================
+# Secrets & Environment Variables
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ==========================================
+# IDEs & OS System Files
+# ==========================================
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
