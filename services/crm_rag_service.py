@@ -4,6 +4,7 @@ import logging
 from typing import List, Dict, Any, Optional
 
 from core.config import settings
+from core.llm import get_ollama_llm
 from schemas.crm_rag import (
     CRMInteraction,
     MapReduceSummaryResponse,
@@ -348,8 +349,8 @@ class CRMRAGService:
 
         intermediate_summaries = []
 
-        # Local Ollama Execution with qwen3.5
-        ollama_client = self._get_ollama_llm()
+        # Local Ollama Execution
+        ollama_client = get_ollama_llm()
         if ollama_client:
             try:
                 from langchain_core.prompts import ChatPromptTemplate
@@ -435,24 +436,3 @@ class CRMRAGService:
             total_tokens_consumed=total_tokens + self.context_optimizer.count_tokens(final_summary),
             estimated_cost_usd=0.0,
         )
-
-    def _get_ollama_llm(self):
-        """Constructs LangChain ChatOllama instance connected to local Ollama."""
-        try:
-            from langchain_ollama import ChatOllama
-            return ChatOllama(
-                model=settings.OLLAMA_MODEL,
-                base_url=settings.OLLAMA_BASE_URL,
-                temperature=0.2,
-            )
-        except ImportError:
-            try:
-                from langchain_community.chat_models import ChatOllama
-                return ChatOllama(
-                    model=settings.OLLAMA_MODEL,
-                    base_url=settings.OLLAMA_BASE_URL,
-                    temperature=0.2,
-                )
-            except Exception as e:
-                logger.warning(f"Could not initialize ChatOllama: {e}")
-                return None

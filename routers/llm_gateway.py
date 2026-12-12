@@ -1,10 +1,12 @@
 import json
 import asyncio
+import logging
 from typing import AsyncGenerator
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 
 from core.config import settings
+from core.llm import get_ollama_llm
 from schemas.llm_gateway import (
     ASTAnalysisResponse,
     SanitizeRequest,
@@ -13,6 +15,8 @@ from schemas.llm_gateway import (
 )
 from services.ast_analyzer import ASTAnalyzerService
 from services.sanitizer import CodeSanitizerService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/llm-gateway", tags=["LLM Gateway & Code Review"])
 
@@ -48,8 +52,8 @@ async def generate_code_review_stream(
     ast_meta: ASTAnalysisResponse,
     sanitized_code: str,
 ) -> AsyncGenerator[str, None]:
-    """Generates streaming review feedback via LangChain or deterministic engine."""
-    yield f"data: {json.dumps({'event': 'started', 'status': 'AST parsed and code sanitized'})}\n\n"
+    """Generates streaming review feedback via local Ollama or deterministic engine."""
+    yield f"data: {json.dumps({'event': 'started', 'status': f'AST parsed, sanitized. Connecting to Ollama ({settings.OLLAMA_MODEL})...'})}\n\n"
     await asyncio.sleep(0.05)
 
     # Stream AST highlights
@@ -63,24 +67,19 @@ async def generate_code_review_stream(
     yield f"data: {json.dumps(summary_header)}\n\n"
     await asyncio.sleep(0.05)
 
-    # Check if OpenAI is configured for LangChain streaming
-    if settings.OPENAI_API_KEY:
+    # Stream via local Ollama
+    ollama_llm = get_ollama_llm()
+    if ollama_llm:
         try:
-            from langchain_openai import ChatOpenAI
             from langchain_core.prompts import ChatPromptTemplate
             from langchain_core.output_parsers import StrOutputParser
 
-            llm = ChatOpenAI(
-                model=settings.DEFAULT_LLM_MODEL,
-                api_key=settings.OPENAI_API_KEY,
-                streaming=True,
-                temperature=0.2,
-            )
             prompt = ChatPromptTemplate.from_messages([
                 (
                     "system",
-                    "You are a Principal Software Engineer & Security Auditor. "
-                    "Review the sanitized Python code and AST breakdown for architecture, security, and performance.",
+                    "You are a concise Principal Security Auditor. "
+                    "Skip lengthy deliberation and respond immediately with short, direct bullet points "
+                    "covering only critical Security, Performance, and Architecture issues.",
                 ),
                 (
                     "user",
@@ -91,7 +90,7 @@ async def generate_code_review_stream(
                     "Provide a thorough code review:",
                 ),
             ])
-            chain = prompt | llm | StrOutputParser()
+            chain = prompt | ollama_llm | StrOutputParser()
 
             sec_flags_desc = [f"{f.severity}: {f.description} (line {f.lineno})" for f in ast_meta.security_flags]
             async for chunk in chain.astream({
@@ -100,12 +99,15 @@ async def generate_code_review_stream(
                 "sec_flags": sec_flags_desc or "None",
                 "code": sanitized_code,
             }):
+                if not chunk:
+                    continue
                 yield f"data: {json.dumps({'event': 'token', 'chunk': chunk})}\n\n"
 
             yield f"data: {json.dumps({'event': 'completed'})}\n\n"
             return
         except Exception as e:
-            yield f"data: {json.dumps({'event': 'warning', 'message': f'LangChain stream fallback: {str(e)}'})}\n\n"
+            logger.warning(f"Ollama stream fallback: {e}")
+            yield f"data: {json.dumps({'event': 'warning', 'message': f'Ollama stream fallback: {str(e)}'})}\n\n"
 
     # Deterministic streaming review fallback
     feedback_sections = [

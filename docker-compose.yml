@@ -1,0 +1,18 @@
+services:
+  ai-middleware:
+    build: .
+    image: ai-middleware:v3
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    volumes:
+      # Bind mounts: share folders between your Mac and the container
+      - ./data:/app/data
+      - ./crm dataset:/app/crm dataset:ro
+      # Named volume: persists HuggingFace models for non-root appuser
+      - hf_cache:/home/appuser/.cache/huggingface
+
+volumes:
+  hf_cache:
